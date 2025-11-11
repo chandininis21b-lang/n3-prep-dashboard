@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>N3 Prep — Pastel Dashboard</title>
+  <style>
+    :root{
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent1:#ffd6e0; /* pink */
+      --accent2:#dbeafe; /* blue */
+      --accent3:#d1fae5; /* mint */
+      --shadow: 0 8px 24px rgba(16,24,40,0.06);
+      --glass: rgba(255,255,255,0.6);
+      --text:#0f1724;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0; background:linear-gradient(180deg,#fbfdff 0%, #f3f9ff 100%);
+      color:var(--text); min-height:100vh;
+    }
+    header{padding:20px 28px; display:flex; justify-content:space-between; align-items:center}
+    h1{margin:0; font-size:22px}
+    .subtitle{color:var(--muted); font-size:13px}
+    .container{padding:0 28px 60px}
+    .layout{display:grid; grid-template-columns:360px 1fr 320px; gap:20px; align-items:start}
+    @media (max-width:980px){ .layout{grid-template-columns:1fr; padding:0 16px} }
+
+    .card{background:var(--card); border-radius:14px; padding:16px; box-shadow:var(--shadow)}
+    .left .card{position:sticky; top:18px}
+
+    /* Tabs */
+    .tabs{display:flex; gap:8px; margin-bottom:12px}
+    .tab-btn{padding:8px 12px; border-radius:10px; cursor:pointer; border:1px solid rgba(15,23,36,0.06); background:linear-gradient(180deg,rgba(255,255,255,0.9),#fff)}
+    .tab-btn.active{box-shadow:inset 0 -4px 0 rgba(0,0,0,0.03); font-weight:700}
+
+    /* Checklist */
+    .topic{display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:linear-gradient(90deg, rgba(250,240,255,0.6), rgba(255,255,255,0.6)); border:1px solid rgba(0,0,0,0.03)}
+    .topic .meta{flex:1}
+    .topic h4{margin:0;font-size:15px}
+    .topic p{margin:6px 0 0; font-size:13px; color:var(--muted)}
+    .topic input[type=checkbox]{width:18px;height:18px}
+
+    .practice{padding:8px 10px; border-radius:8px; cursor:pointer; font-size:13px; border:0}
+    .practice.pink{background:linear-gradient(90deg,var(--accent1),#fff6fb)}
+    .practice.blue{background:linear-gradient(90deg,var(--accent2),#eef7ff)}
+    .practice.mint{background:linear-gradient(90deg,var(--accent3),#f7fff6)}
+
+    /* center */
+    .center .progressWrap{display:flex; justify-content:space-between; align-items:center; gap:12px}
+    .progress{flex:1; height:14px; background:#f1f5f9; border-radius:999px; overflow:hidden; margin-right:12px}
+    .progress > span{display:block; height:100%; background:linear-gradient(90deg,#ffd6e0,#dbeafe,#d1fae5);}
+
+    .tests{display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap:12px; margin-top:12px}
+    .test-card{padding:12px; border-radius:12px; background:linear-gradient(180deg,#fff, #fbfbff); border:1px solid rgba(0,0,0,0.03)}
+
+    /* right */
+    .badge{padding:12px; border-radius:12px; text-align:center; background:linear-gradient(180deg,#fff,#fffaf6)}
+    .tiny{font-size:12px;color:var(--muted)}
+    textarea{width:100%; border-radius:8px; padding:10px; border:1px solid rgba(15,23,36,0.06); font-family:inherit}
+
+    /* quiz area */
+    #quizArea{margin-top:12px}
+    button.link-btn{background:transparent;border:1px solid rgba(15,23,36,0.06);padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.secondary{background:transparent;border:1px dashed rgba(15,23,36,0.04);padding:8px 10px;border-radius:8px;cursor:pointer}
+
+    /* confetti */
+    .confetti{position:fixed; pointer-events:none; inset:0; z-index:60; overflow:hidden}
+    .confetti div{position:absolute;width:10px;height:12px;border-radius:2px;opacity:0.95; transform-origin:center}
+
+    footer{color:var(--muted); text-align:center; margin-top:22px}
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>N3 Prep — Pastel Dashboard</h1>
+      <div class="subtitle">Sou Matome + Somatome — intermediate N3 Kanji • Vocabulary • Grammar</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="tiny">Progress saved locally</div>
+      <button id="reset" class="secondary">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout">
+      <!-- LEFT column: tabs + checklist -->
+      <div class="left">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0">Study Checklist</h3>
+            <div class="tiny">Tick when you complete a topic</div>
+          </div>
+
+          <div style="margin-top:12px" class="tabs">
+            <div class="tab-btn active" data-tab="kanji">Kanji</div>
+            <div class="tab-btn" data-tab="vocab">Vocabulary</div>
+            <div class="tab-btn" data-tab="grammar">Grammar</div>
+          </div>
+
+          <div id="checklist">
+            <!-- topics injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER column: progress, quizzes -->
+      <div class="center">
+        <div class="card">
+          <div class="progressWrap">
+            <div>
+              <h3 style="margin:0">Study Progress</h3>
+              <div class="tiny">Overall completion across all topics</div>
+            </div>
+            <div style="display:flex;align-items:center;min-width:220px">
+              <div class="progress"><span id="progbar" style="width:0%"></span></div>
+              <div id="completedCount" style="min-width:60px;text-align:right">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="tests">
+            <div class="test-card card">
+              <h4 style="margin:0">Mini-quiz: Kanji (Intermediate)</h4>
+              <div class="tiny" style="margin-top:8px">6 questions: readings & compounds</div>
+              <button class="link-btn" onclick="startQuiz('kanji-int')">Start Quiz</button>
+            </div>
+
+            <div class="test-card card">
+              <h4 style="margin:0">Mini-quiz: Vocabulary (N3)</h4>
+              <div class="tiny" style="margin-top:8px">6 MCQs on common N3 vocabulary</div>
+              <button class="link-btn" onclick="startQuiz('vocab-int')">Start Quiz</button>
+            </div>
+
+            <div class="test-card card">
+              <h4 style="margin:0">Mini-quiz: Grammar (N3)</h4>
+              <div class="tiny" style="margin-top:8px">6 grammar pattern questions</div>
+              <button class="link-btn" onclick="startQuiz('grammar-int')">Start Quiz</button>
+            </div>
+          </div>
+
+          <div id="quizArea" class="card" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT column: rewards & notes -->
+      <div class="right">
+        <div class="card">
+          <h3 style="margin:0">Rewards & Stats</h3>
+          <div id="badges" style="margin-top:12px">
+            <div class="badge">
+              <h4 style="margin:0">No rewards yet</h4>
+              <div class="tiny" style="margin-top:6px">Score 70%+ on quizzes to earn badges</div>
+            </div>
+          </div>
+          <div style="margin-top:12px" class="tiny">Streak: <span id="streak">0</span> days</div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="card">
+          <h4 style="margin:0">Notes</h4>
+          <div class="tiny" style="margin-top:6px">Saved locally</div>
+          <textarea id="notes" placeholder="Write study notes..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Built for JLPT N3 — copy this file into VS Code and open via Live Server.
+    </footer>
+  </main>
+
+  <div id="confetti" class="confetti"></div>
+
+  <script>
+    /* ----------------------------
+       Topics (N3 intermediate)
+       ---------------------------- */
+    const TOPICS = {
+      kanji: [
+        {id:'k01', title:'Kanji: Compound verbs & readings', meta:'複合語・熟語 — 読み方と意味', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'},
+        {id:'k02', title:'Kanji: On-yomi vs Kun-yomi practice', meta:'音読み・訓読みの使い分け練習', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'},
+        {id:'k03', title:'Kanji: Abstract nouns & characters used in news', meta:'抽象名詞・新聞語彙に出る漢字', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'},
+        {id:'k04', title:'Kanji: Common JLPT N3 compounds', meta:'合成語（政治・経済・社会関連）', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'},
+        {id:'k05', title:'Kanji: Verbs with 同訓異字/同音異義語', meta:'読みは同じでも意味が違う漢字', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'},
+        {id:'k06', title:'Kanji: Time expressions & counters', meta:'時間表現・助数詞に使う漢字', external:'https://japanesetest4you.com/category/kanji-test/n3-kanji-test/'}
+      ],
+      vocab: [
+        {id:'v01', title:'Vocab: Work & Business terms', meta:'会社・ビジネスでよく使う語彙', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'},
+        {id:'v02', title:'Vocab: Daily life & idiomatic phrases', meta:'日常表現・慣用句', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'},
+        {id:'v03', title:'Vocab: Travel / Transportation', meta:'移動・乗り物・道案内関連', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'},
+        {id:'v04', title:'Vocab: Emotions & descriptive words', meta:'感情・形容表現', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'},
+        {id:'v05', title:'Vocab: Society & Education', meta:'教育・社会問題に関する語彙', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'},
+        {id:'v06', title:'Vocab: Connectors & adverbs', meta:'接続詞・副詞類（文をつなぐ語）', external:'https://japanesetest4you.com/category/vocabulary-test/n3-vocabulary-test/'}
+      ],
+      grammar: [
+        {id:'g01', title:'Grammar: ～ように/～ために (purpose & manner)', meta:'目的や方法を表す文型', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'},
+        {id:'g02', title:'Grammar: ～たら/～ば/～と (conditionals)', meta:'条件を表す用法', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'},
+        {id:'g03', title:'Grammar: Passive / Causative / Potential', meta:'受け身・使役・可能表現の応用', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'},
+        {id:'g04', title:'Grammar: ～わけではない / ～とは限らない (nuance)', meta:'否定や限定のニュアンス', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'},
+        {id:'g05', title:'Grammar: ～てしまう / ～ておく / ～てみる (aspect & intention)', meta:'動作の完了・準備・試み', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'},
+        {id:'g06', title:'Grammar: Relative clauses & modifiers', meta:'修飾節（名詞を説明する文）', external:'https://japanesetest4you.com/category/grammar-test/n3-grammar-test/'}
+      ]
+    };
+
+    /* ----------------------------
+       Local storage keys and helpers
+       ---------------------------- */
+    const LS = {PROGRESS:'n3_progress_v2', NOTES:'n3_notes_v2', BADGES:'n3_badges_v2', STREAK:'n3_streak_v2'};
+    const $ = s => document.querySelector(s);
+    const $a = s => Array.from(document.querySelectorAll(s));
+
+    /* ----------------------------
+       Tabs + render
+       ---------------------------- */
+    let currentTab = 'kanji';
+    const tabBtns = $a('.tab-btn');
+    tabBtns.forEach(b => b.addEventListener('click', ()=>{
+      tabBtns.forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      currentTab = b.dataset.tab;
+      renderChecklist();
+    }));
+
+    function renderChecklist(){
+      const container = $('#checklist'); container.innerHTML = '';
+      const saved = JSON.parse(localStorage.getItem(LS.PROGRESS) || '{}');
+      const list = TOPICS[currentTab];
+      list.forEach(t => {
+        const row = document.createElement('div'); row.style.marginBottom='10px';
+        row.innerHTML = `
+          <div class="topic" role="group">
+            <input type="checkbox" data-id="${t.id}" ${saved[t.id] ? 'checked' : ''}/>
+            <div class="meta">
+              <h4>${t.title}</h4>
+              <p>${t.meta}</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="practice ${currentTab==='kanji'? 'pink' : currentTab==='vocab'?'blue':'mint'}" data-external="${t.external||''}" data-id="${t.id}">Practice</button>
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      // add listeners
+      $a('#checklist input[type=checkbox]').forEach(cb=>cb.addEventListener('change', onToggle));
+      $a('#checklist .practice').forEach(btn=>btn.addEventListener('click', onPractice));
+      updateProgress();
+    }
+
+    function onToggle(e){
+      const id = e.target.dataset.id; const checked = e.target.checked;
+      const saved = JSON.parse(localStorage.getItem(LS.PROGRESS) || '{}');
+      if(checked) saved[id] = Date.now(); else delete saved[id];
+      localStorage.setItem(LS.PROGRESS, JSON.stringify(saved));
+      updateProgress();
+    }
+
+    function onPractice(e){
+      const url = e.currentTarget.dataset.external || 'https://japanesetest4you.com';
+      window.open(url,'_blank');
+    }
+
+    /* ----------------------------
+       Progress calculation across all topics
+       ---------------------------- */
+    function allTopicsCount(){
+      return TOPICS.kanji.length + TOPICS.vocab.length + TOPICS.grammar.length;
+    }
+
+    function updateProgress(){
+      const saved = JSON.parse(localStorage.getItem(LS.PROGRESS) || '{}');
+      const done = Object.keys(saved).length;
+      const total = allTopicsCount();
+      $('#completedCount').textContent = `${done} / ${total}`;
+      const pct = Math.round((done/total)*100);
+      $('#progbar').style.width = pct + '%';
+      // show congrats area when >70%
+      if(pct >= 70) {
+        celebrateProgress(pct);
+      }
+    }
+
+    /* ----------------------------
+       Quizzes (simple, local)
+       ---------------------------- */
+    const QUIZZES = {
+      'kanji-int': {
+        title:'Kanji (Intermediate)',
+        items:[
+          {q:'What is the reading of 速 in 速度?', opts:['はや/そく','そく/はや','はや/そ'], a:1},
+          {q:'Meaning of 経 (as in 経済)?', opts:['experience/expire','pass through; economy','strong'], a:1},
+          {q:'Which reading is correct for 期 (in 期間)?', opts:['き／ご','ご／き','き／き'], a:0},
+          {q:'Compound: 医 + 院 = ?', opts:['hospital','clinic','pharmacy'], a:1},
+          {q:'Meaning of 株 (as in 株式会社)?', opts:['stock/company','root','plant'], a:0},
+          {q:'Reading of 備 (in 備える)', opts:['び／そな','そな／び','び／そなえる'], a:0}
+        ]
+      },
+      'vocab-int': {
+        title:'Vocabulary (N3)',
+        items:[
+          {q:'便利の反対語は？', opts:['不便','不便な','便り'], a:0},
+          {q:'意味: 減少 (げんしょう)', opts:['increase','decrease','remain'], a:1},
+          {q:'Choose correct: 仕方が〜', opts:['ない','できる','あった'], a:0},
+          {q:'Meaning: 政策 (せいさく)', opts:['policy','result','habit'], a:0},
+          {q:'意味: 支持 (しじ)', opts:['support','resist','withdraw'], a:0},
+          {q:'Choose meaning: 適切 (てきせつ)', opts:['appropriate','impossible','late'], a:0}
+        ]
+      },
+      'grammar-int': {
+        title:'Grammar (N3)',
+        items:[
+          {q:'「忘れないように」 What does ～ように indicate here?', opts:['reason','purpose/so that','time'], a:1},
+          {q:'「雨が降ったら、出かけません。」 Which conditional is used?', opts:['と','たら','ば'], a:1},
+          {q:'Which sentence shows potential?','opts':['行けます','行かれます','行かせます'], a:0, choices:true},
+          {q:'「〜わけではない」 means:', opts:['definitely not','not necessarily / it doesn’t mean','always'], a:1},
+          {q:'「練習しておく」 indicates:', opts:['do later','prepare in advance','try once'], a:1},
+          {q:'Relative clause:「私が書いた本」 means', opts:['book I wrote','book written by me','book wrote me'], a:0}
+        ]
+      }
+    };
+
+    function startQuiz(id){
+      const quiz = QUIZZES[id]; if(!quiz) return;
+      const area = $('#quizArea'); area.style.display = 'block';
+      area.innerHTML = `<h3 style="margin:0">${quiz.title}</h3><div id="qwrap"></div>
+        <div style="margin-top:12px"><button id="submitQuiz" class="link-btn">Submit</button> <button id="closeQuiz" class="secondary">Close</button></div>`;
+      const qwrap = $('#qwrap'); qwrap.style.marginTop='10px';
+      quiz.items.forEach((it,i)=>{
+        const div = document.createElement('div'); div.style.padding='8px 0';
+        let optsHtml = '';
+        const opts = it.opts;
+        opts.forEach((op,oi)=> optsHtml += `<label style="display:block;margin-top:6px"><input type="radio" name="q${i}" value="${oi}"/> ${op}</label>`);
+        div.innerHTML = `<div style="font-weight:600">Q${i+1}. ${it.q}</div>${optsHtml}`;
+        qwrap.appendChild(div);
+      });
+      $('#closeQuiz').addEventListener('click', ()=> area.style.display='none');
+      $('#submitQuiz').addEventListener('click', ()=> submitQuiz(id));
+    }
+
+    function submitQuiz(id){
+      const quiz = QUIZZES[id]; let score=0;
+      quiz.items.forEach((it,i)=>{
+        const sel = document.querySelector(`input[name=q${i}]:checked`);
+        if(sel && parseInt(sel.value,10)===it.a) score++;
+      });
+      const pct = Math.round((score/quiz.items.length)*100);
+      alert(`You scored ${score}/${quiz.items.length} (${pct}%)`);
+      $('#quizArea').style.display='none';
+      if(pct >= 70) { awardBadge(id, pct); doConfetti(); }
+    }
+
+    /* ----------------------------
+       Badges & confetti
+       ---------------------------- */
+    function awardBadge(id, pct){
+      const badges = JSON.parse(localStorage.getItem(LS.BADGES) || '[]');
+      if(!badges.find(b=>b.id===id)){
+        badges.push({id, pct, when: Date.now()});
+        localStorage.setItem(LS.BADGES, JSON.stringify(badges));
+      }
+      renderBadges();
+    }
+
+    function renderBadges(){
+      const container = $('#badges'); container.innerHTML = '';
+      const badges = JSON.parse(localStorage.getItem(LS.BADGES) || '[]');
+      if(badges.length===0){
+        container.innerHTML = `<div class="badge"><h4 style="margin:0">No rewards yet</h4><div class="tiny" style="margin-top:6px">Score 70%+ on quizzes to earn badges</div></div>`;
+        return;
+      }
+      badges.forEach(b=>{
+        const div = document.createElement('div'); div.className = 'badge'; div.style.marginBottom='8px';
+        const title = QUIZZES[b.id] ? QUIZZES[b.id].title : b.id;
+        div.innerHTML = `<h4 style="margin:0">⭐ ${title} — Passed</h4><div class="tiny">Score: ${b.pct}%</div><div class="tiny">${new Date(b.when).toLocaleString()}</div>`;
+        container.appendChild(div);
+      });
+    }
+
+    function doConfetti(){
+      const wrap = $('#confetti'); wrap.innerHTML = '';
+      const colors = ['#ffd6e0','#dbeafe','#d1fae5','#fde68a','#fbcfe8'];
+      for(let i=0;i<30;i++){
+        const el = document.createElement('div');
+        el.style.left = Math.random()*100 + '%';
+        el.style.top = '-10%';
+        el.style.background = colors[Math.floor(Math.random()*colors.length)];
+        el.style.transform = `rotate(${Math.random()*360}deg)`;
+        el.style.transition = 'all 1800ms cubic-bezier(.2,.8,.2,1)';
+        wrap.appendChild(el);
+        setTimeout(()=> {
+          el.style.top = (60 + Math.random()*30) + '%';
+          el.style.opacity = '0';
+          el.style.transform = `translateY(80px) rotate(${Math.random()*360}deg)`;
+        }, 30 + i*60);
+        setTimeout(()=> el.remove(), 2000);
+      }
+    }
+
+    /* ----------------------------
+       Celebrate when progress >= 70
+       ---------------------------- */
+    let lastCelebrationPct = null;
+    function celebrateProgress(pct){
+      if(lastCelebrationPct === pct) return; // avoid repeated
+      lastCelebrationPct = pct;
+      // quick modal substitute: small alert + confetti + badge
+      setTimeout(()=> {
+        doConfetti();
+        const badges = JSON.parse(localStorage.getItem(LS.BADGES) || '[]');
+        // add automatic badge for progress
+        if(!badges.find(b=>b.id==='progress70')){
+          badges.push({id:'progress70', pct, when:Date.now()});
+          localStorage.setItem(LS.BADGES, JSON.stringify(badges));
+          renderBadges();
+        }
+      }, 400);
+    }
+
+    /* ----------------------------
+       Notes, reset, initial render
+       ---------------------------- */
+    $('#notes').value = localStorage.getItem(LS.NOTES) || '';
+    $('#notes').addEventListener('input', ()=> localStorage.setItem(LS.NOTES, $('#notes').value));
+
+    $('#reset').addEventListener('click', ()=> {
+      if(!confirm('Reset all progress, notes and badges?')) return;
+      localStorage.removeItem(LS.PROGRESS); localStorage.removeItem(LS.BADGES); localStorage.removeItem(LS.NOTES); localStorage.removeItem(LS.STREAK);
+      renderChecklist(); renderBadges(); $('#notes').value='';
+      alert('Reset complete.');
+    });
+
+    // start
+    renderChecklist(); renderBadges();
+
+    // save on unload
+    window.addEventListener('beforeunload', ()=> localStorage.setItem(LS.NOTES, $('#notes').value));
+  </script>
+</body>
+</html>
